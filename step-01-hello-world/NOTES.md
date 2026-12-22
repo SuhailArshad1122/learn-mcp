@@ -107,12 +107,38 @@ This publishes your worker to Cloudflare's global network. After deployment:
 - **MCP protocol**: The server uses Streamable HTTP at `/mcp` with JSON-RPC 2.0 format.
 - **This README.md belongs to the bootcamp**: Do not modify the step's README.md - learner write-ups go in NOTES.md.
 
+## 📸 Screenshots
+
+Here are the key screenshots from testing this step:
+
+| Screenshot | Description |
+|------------|-------------|
+| `claude_MCP.PNG` | MCP server connection and overview in Claude Desktop |
+| `claude_tools_greet.PNG` | `greet` tool invoked with `name: "Alice"` |
+| `claude_tools_time.PNG` | `get_time` tool showing UTC time response |
+
+![MCP Server](claude_MCP.PNG)
+![Greet Tool](claude_tools_greet.PNG)
+![Time Tool](claude_tools_time.PNG)
+
 ## 📚 Learn More
 
 - **MCP Specification**: https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro
 - **Cloudflare Workers**: https://developers.cloudflare.com/workers
 - **MCP SDK v2**: `@modelcontextprotocol/server` package
 - **Zod 4**: Schema validation library used for tool input validation
+
+---
+
+## 📂 GitHub Desktop Submission
+
+After Claude writes your NOTES.md (build instruction 3), do the rest yourself in GitHub Desktop (build instruction 4):
+
+- In the **Changes** tab, read the diff of NOTES.md and say in one sentence what changed.
+- Commit it to main with the summary `step-00: readiness check`.
+- In the **History** tab, right-click that commit, choose **Create Tag…**, and name it `step-00-done`.
+- Click **Push origin**, which sends the commit and the tag to your fork.
+- You pass if you can find both on your fork's GitHub page: the commit in the commit history, and the tag under Tags.
 
 ---
 
