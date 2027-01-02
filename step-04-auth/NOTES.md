@@ -1,46 +1,46 @@
-# Step 04: Adding Authorization with Better Auth and D1 - NOTES.md
+# Step 04 notes: Adding Authorization with Better Auth and D1
 
-## What I built
+Live server: https://learn-mcp-step-04.suhail-worker.workers.dev/mcp
+Route: On my own
+Hours: in class ___ · at home ___ · total ___
+Defence video: <add link>
 
-Deployed `learn-mcp-step-04` to Cloudflare Workers at:
-<https://learn-mcp-step-04.suhail-worker.workers.dev>
+## What I built and how to run it
 
-The server now provides MCP primitives with OAuth authorization via Better Auth and Cloudflare D1.
+Added OAuth 2.1 authorization with Better Auth (`@better-auth/mcp`, `@better-auth/cimd`, `@better-auth/sso`, `jwt()`, and `organization()`) backed by Cloudflare D1 (`learn-mcp-step-04-auth`). Every user belongs to a company with a role (`member` or `admin`), `/mcp` requires a valid Bearer token with RFC 8707 audience validation, notes in Workers KV are prefixed with `org:<orgId>:user:<userId>:note:<noteId>`, and `list_company_members` enforces an admin role check.
 
-Better Auth setup with organization plugin, D1 database, and MCP integration.
+```bash
+cd step-04-auth
+npm install
+npm run typecheck
+npm test
+npm run deploy
+```
 
-Every user belongs to a company with a role (`member` or `admin`), and a first sign-in creates a personal company. Notes stay in Workers KV, with every key prefixed by the company and the owner's user ID (`org:<orgId>:user:<userId>:note:<noteId>`), so each user sees only their own notes. A new admin-only `list_company_members` tool shows a role check at work.
+## My decisions
 
-Better Auth MCP packages: `mcp()` from `@better-auth/mcp` (it is the OAuth server, so don't add `oauthProvider()` as well), `cimd()` from `@better-auth/cimd` for Client ID Metadata Documents, and the `jwt()` plugin. Keep Dynamic Client Registration only as the fallback the spec still allows.
+- Kept email/password sign-in as the baseline and added `@better-auth/sso` with `organizationProvisioning` (`defaultRole: "member"`) so company staff can sign in via OIDC/SAML while our D1 `member` table still controls authorization.
+- Used CIMD (`@better-auth/cimd` with `mcp-2026-07-28`) as the preferred registration method with DCR enabled as a fallback.
+- Enforced redirect refusal (`301`, `302`, `303`, `307`, `308`) and private-IP blocking in `fetchClientMetadataResource` while allowing `304 Not Modified` for `If-None-Match` revalidation.
 
-D1 database for auth data only. Business data moves to Neon with row-level security.
+## Enterprise-Managed Authorization vs. SSO
 
----
+- **How Enterprise-Managed Authorization (EMA) differs from SSO:**
+  - **SSO (`@better-auth/sso`):** An interactive browser sign-in flow where a user clicks "Sign in with Company SSO", authenticates with their company's Identity Provider (Okta, Microsoft Entra ID, etc.), returns to Better Auth, and then approves the MCP OAuth consent screen. Better Auth issues the MCP access token after user interaction.
+  - **Enterprise-Managed Authorization (`io.modelcontextprotocol/enterprise-managed-authorization`):** Shifts the admission decision to the company's IdP so individual employees do not click a consent screen. The employee signs into the AI client once, the IdP evaluates organizational policy and issues an **ID-JAG** (Identity Assertion JWT Authorization Grant), and the AI client exchanges that ID-JAG directly at our token endpoint (`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`) for an MCP access token.
+- **What our auth server would need to accept an ID-JAG:**
+  1. Verify the ID-JAG signature against the company Identity Provider's published JWKS keys.
+  2. Validate the `iss` (trusted company IdP issuer), `aud` (our auth server / MCP resource identifier), and `exp` (not expired, plus replay protection on `jti`).
+  3. Map the ID-JAG's `sub` (and `email`, for linking existing accounts) to a user and linked company (`organizationId`) in D1, checking their active membership and role.
+  4. Mint and return our own OAuth access token (bound to our `/mcp` resource and `org_id`).
+- **Better Auth support check:** Checked `@better-auth/oauth-provider` and `@better-auth/mcp` v1.7.32—Better Auth does not yet ship built-in ID-JAG / `jwt-bearer` grant handling for Enterprise-Managed Authorization, so it was not built here.
+
+## Practice
+
+Practice:
 
 ## Reflection
 
-**What I learned**: Better Auth provides OAuth sign-in for MCP servers, with D1 as the auth database. Every user belongs to a company (tenant) with a role (member or admin). Resource keys are now prefixed with org and user ID for per-user isolation.
-
-**What was hard**: Setting up Better Auth's MCP plugin configuration and ensuring the D1 database schema was correctly generated. The organization plugin requires careful config of companies, members, and roles.
-
-**What I will learn next**: How per-user data isolation works with KV key prefixing, and how the tenant module resolves the company from the verified token on each request.
-
-**Completed actions**: Set up Better Auth with MCP plugin, cimd plugin, and jwt plugin. Created D1 database and applied migrations. Protected the /mcp endpoint with OAuth token validation.
-
----
-
-## 📸 Screenshots
-
-- **Claude**: [Add screenshot showing sign-in and using authorized notes in Claude]
-- **ChatGPT**: [Add screenshot showing sign-in and using authorized notes in ChatGPT, or note if not yet supported]
-
----
-
-## 📚 References
-
-- [MCP: Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Better Auth: MCP plugin](https://better-auth.com/docs/plugins/mcp)
-- [Better Auth: organization plugin](https://better-auth.com/docs/plugins/organization)
-- [Better Auth: CIMD plugin](https://better-auth.com/docs/plugins/cimd)
-- [Better Auth: JWT plugin](https://better-auth.com/docs/plugins/jwt)
-- [Cloudflare D1](https://developers.cloudflare.com/d1/)
+- What I learned:
+- What was hard, and how I got past it:
+- What I will learn next on my own:
